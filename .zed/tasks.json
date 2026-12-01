@@ -1,0 +1,22 @@
+// Project tasks configuration. See https://zed.dev/docs/tasks for documentation.
+[
+  {
+    "label": "cargo test (workspace)",
+    "command": "cargo",
+    "args": ["test", "--workspace", "--", "--test", "--no-capture"],
+    "reveal": "no_focus",
+    "tags": ["rust-test"]
+  },
+  {
+    "label": "cargo clippy (workspace)",
+    "command": "cargo",
+    "args": ["clippy", "--workspace", "--all-targets"],
+    "reveal": "no_focus",
+  },
+  {
+    "label": "cargo fmt",
+    "command": "cargo",
+    "args": ["fmt", "--", "--files-with-diff"],
+    "reveal": "no_focus",
+  }
+]

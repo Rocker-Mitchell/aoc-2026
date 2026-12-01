@@ -1,0 +1,27 @@
+[workspace]
+members = ["aoc-framework", "aoc-framework-macros"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.dependencies]
+thiserror = "2.0.21"
+
+[package]
+name = "aoc-2026"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[profile.release]
+overflow-checks = true
+
+[profile.release.package."*"]
+overflow-checks = false
+
+[dependencies]
+anyhow = "1.0.105"
+aoc-framework = { path = "aoc-framework" }
+clap = { version = "4.6.9", features = ["derive"] }
+thiserror.workspace = true
