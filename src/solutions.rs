@@ -23,6 +23,7 @@ use thiserror::Error;
 
 // --- IMPORT SUBMODULES HERE ---
 mod day01;
+mod day02;
 
 /// A structure collecting solutions by day.
 ///
@@ -78,6 +79,6 @@ pub fn run_day(
     // --- MATCH SOLUTIONS HERE ---
     match_solutions!(
         day, input, handler, timed;
-        1
+        1, 2
     )
 }
