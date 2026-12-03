@@ -1,6 +1,7 @@
 //! Utility functions and errors for parsing input.
 
 use std::iter::{Enumerate, Peekable};
+use std::num::TryFromIntError;
 use std::str::{FromStr, Lines};
 
 use thiserror::Error;
@@ -293,4 +294,68 @@ impl<'a> InputScanner<'a> {
         }
         Ok(results)
     }
+}
+
+/// An error occurred when parsing a character grid.
+///
+/// Grid parsing is complex to make a utility parser for, but it has a common pattern of pre-work,
+/// parsing with [`parse_input_lines`], and post-work. These are some common errors when parsing
+/// or doing pre-work.
+#[derive(Error, Debug)]
+pub enum CharGridParseError {
+    /// A value reflective of a line index failed to convert to another integer type for a
+    /// coordinate value.
+    ///
+    /// This commonly is mapped from an error when trying to construct another integer type from
+    /// the `usize` of a line index or `input.lines().count()`.
+    ///
+    /// # Examples
+    ///
+    /// ```ignore
+    /// let height = i32::try_from(input.lines().count())
+    ///     .map_err(CharGridParseError::LineIndexOverflow)?;
+    /// ```
+    ///
+    /// ```ignore
+    /// for (line_index, line) in input.lines().enumerate() {
+    ///     let y = i32::try_from(line_index).map_err(CharGridParseError::LineIndexOverflow)?;
+    /// }
+    /// ```
+    #[error("too many lines to represent in a coordinate")]
+    LineIndexOverflow(#[source] TryFromIntError),
+
+    /// A value reflective of a character index failed to convert to another integer type for a
+    /// coordinate value.
+    ///
+    /// This commonly is mapped from an error when trying to construct another integer type from
+    /// the `usize` of a character index or `line.chars().count()`.
+    ///
+    /// # Examples
+    ///
+    /// ```ignore
+    /// let first_line_char_count = input.lines().next().map_or(0, |line| line.chars().count())
+    /// let width =
+    ///     i32::try_from(first_line_char_count).map_err(CharGridParseError::CharIndexOverflow)?;
+    /// ```
+    ///
+    /// ```ignore
+    /// for (ch_idx, ch) in line.char_indices() {
+    ///     let x = i32::try_from(ch_idx).map_err(CharGridParseError::CharIndexOverflow)?;
+    /// }
+    /// ```
+    #[error("too many characters to represent in a coordinate")]
+    CharIndexOverflow(#[source] TryFromIntError),
+
+    /// A mismatch was found for the character count of a line versus what was expected.
+    ///
+    /// Relevant when enforcing a rectangular grid where all lines must be equal in character
+    /// count. Commonly the first line's character count is used as the expected count.
+    #[error(
+        "expected grid width to be {expected} characters across line, but found character count {found}"
+    )]
+    GridWidthMismatch { expected: usize, found: usize },
+
+    /// A character in the grid is invalid.
+    #[error("invalid character in grid: {0:?}")]
+    InvalidChar(char),
 }
