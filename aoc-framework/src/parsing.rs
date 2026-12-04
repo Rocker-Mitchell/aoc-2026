@@ -71,6 +71,13 @@ impl StrParseContextExt for str {
     }
 }
 
+/// An unexpected character could not parse.
+///
+/// Typically a type for [`TryFrom<char>::Error`].
+#[derive(Error, Debug)]
+#[error("unexpected character")]
+pub struct UnexpectedChar;
+
 /// A character conversion error with context of the character that was being converted.
 #[derive(Error, Debug)]
 #[error("failed to convert char: {ch:?}")]

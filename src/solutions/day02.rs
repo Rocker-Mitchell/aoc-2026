@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 use std::iter;
 
-use aoc_framework::parsing::convert_char_with_context;
+use aoc_framework::parsing::{UnexpectedChar, convert_char_with_context};
 use aoc_framework::runner::solution_runner;
 use aoc_framework::{DynamicError, InputParser, PartOne, PartTwo, Solution};
 
@@ -25,14 +25,8 @@ enum Marker {
     Violet,
 }
 
-#[derive(thiserror::Error, Debug)]
-enum MarkerFromCharError {
-    #[error("unrecognized character")]
-    UnrecognizedChar,
-}
-
 impl TryFrom<char> for Marker {
-    type Error = MarkerFromCharError;
+    type Error = UnexpectedChar;
 
     fn try_from(value: char) -> Result<Self, Self::Error> {
         match value {
@@ -42,7 +36,7 @@ impl TryFrom<char> for Marker {
             'g' => Ok(Self::Green),
             'b' => Ok(Self::Blue),
             'v' => Ok(Self::Violet),
-            _ => Err(MarkerFromCharError::UnrecognizedChar),
+            _ => Err(UnexpectedChar),
         }
     }
 }
