@@ -11,24 +11,19 @@ use crate::DynamicError;
 /// A string parsing error with context of the string that was being parsed.
 #[derive(Error, Debug)]
 #[error("failed to parse string: {string:?}")]
-pub struct StrParseContextError<E>
-where
-    E: std::error::Error,
-{
+pub struct StrParseContextError {
     /// The string that was being parsed.
     pub string: String,
-    source: E,
+    source: DynamicError,
 }
 
-impl<E> StrParseContextError<E>
-where
-    E: std::error::Error,
-{
-    /// Create an error with a given source error and the string that caused the error.
-    pub fn new(source: E, string: &str) -> Self {
+impl StrParseContextError {
+    /// Create a string parse context error with a source error that can be converted to a
+    /// [`DynamicError`] and the string that caused the error.
+    pub fn new(source: impl Into<DynamicError>, string: impl Into<String>) -> Self {
         Self {
-            string: string.to_string(),
-            source,
+            string: string.into(),
+            source: source.into(),
         }
     }
 }
@@ -39,10 +34,10 @@ where
 ///
 /// Will return a [`StrParseContextError`] with the given string as context and the source error
 /// if it's not possible to parse the string into the desired type.
-pub fn parse_string_with_context<F>(string: &str) -> Result<F, StrParseContextError<F::Err>>
+pub fn parse_string_with_context<F>(string: &str) -> Result<F, StrParseContextError>
 where
     F: FromStr,
-    F::Err: std::error::Error,
+    F::Err: Into<DynamicError>,
 {
     F::from_str(string).map_err(|source| StrParseContextError::new(source, string))
 }
@@ -55,17 +50,17 @@ pub trait StrParseContextExt {
     ///
     /// Will return a [`StrParseContextError`] with this string as context and the source error
     /// if it's not possible to parse the string into the desired type.
-    fn parse_with_context<F>(&self) -> Result<F, StrParseContextError<F::Err>>
+    fn parse_with_context<F>(&self) -> Result<F, StrParseContextError>
     where
         F: FromStr,
-        F::Err: std::error::Error;
+        F::Err: Into<DynamicError>;
 }
 
 impl StrParseContextExt for str {
-    fn parse_with_context<F>(&self) -> Result<F, StrParseContextError<F::Err>>
+    fn parse_with_context<F>(&self) -> Result<F, StrParseContextError>
     where
         F: FromStr,
-        F::Err: std::error::Error,
+        F::Err: Into<DynamicError>,
     {
         parse_string_with_context(self)
     }
@@ -125,15 +120,12 @@ pub struct InvalidLine {
 }
 
 impl InvalidLine {
-    /// Create an invalid line error with an error that can be converted to a [`DynamicError`] and a
-    /// line index.
-    fn new<E>(error: E, line_index: usize) -> Self
-    where
-        E: Into<DynamicError>,
-    {
+    /// Create an invalid line error with a source error that can be converted to a
+    /// [`DynamicError`] and a line index.
+    fn new(source: impl Into<DynamicError>, line_index: usize) -> Self {
         Self {
             line_index,
-            source: error.into(),
+            source: source.into(),
         }
     }
 }
