@@ -122,7 +122,7 @@ pub struct InvalidLine {
 impl InvalidLine {
     /// Create an invalid line error with a source error that can be converted to a
     /// [`DynamicError`] and a line index.
-    fn new(source: impl Into<DynamicError>, line_index: usize) -> Self {
+    pub fn new(source: impl Into<DynamicError>, line_index: usize) -> Self {
         Self {
             line_index,
             source: source.into(),
