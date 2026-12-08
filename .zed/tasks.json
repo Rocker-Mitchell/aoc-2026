@@ -5,7 +5,14 @@
     "command": "cargo",
     "args": ["test", "--workspace", "--", "--test", "--no-capture"],
     "reveal": "no_focus",
-    "tags": ["rust-test"]
+    "tags": ["rust-test"],
+  },
+  {
+    "label": "cargo test (aoc-2026)",
+    "command": "cargo",
+    "args": ["test", "--package", "aoc-2026", "--", "--test", "--no-capture"],
+    "reveal": "no_focus",
+    "tags": ["rust-test"],
   },
   {
     "label": "cargo clippy (workspace)",
@@ -18,5 +25,5 @@
     "command": "cargo",
     "args": ["fmt", "--", "--files-with-diff"],
     "reveal": "no_focus",
-  }
+  },
 ]
