@@ -3,9 +3,12 @@ use std::str::FromStr;
 
 use aoc_framework::parsing::{StrParseContextExt, parse_string_with_context};
 use aoc_framework::runner::solution_runner;
-use aoc_framework::{DynamicError, InputParser, PartOne, Solution};
+use aoc_framework::{DynamicError, InputParser, PartOne, PartTwo, Solution};
 
-#[solution_runner(name = "Day 5: Rhythmic Factory", parser = ButtonSet, part_one = Day05Part1)]
+#[solution_runner(
+    name = "Day 5: Rhythmic Factory",
+    parser = ButtonSet, part_one = Day05Part1, part_two = Day05Part2
+)]
 impl super::AdventOfCode2026<5> {}
 
 /*
@@ -159,7 +162,7 @@ impl Button {
     }
 }
 
-fn unique_value_count_within_3_presses(buttons: &ButtonSet) -> u32 {
+fn unique_value_sum_within_3_presses(buttons: &ButtonSet) -> u32 {
     let mut current = HashSet::from([0]);
     let mut memo: HashMap<u32, HashSet<u32>> = HashMap::new();
 
@@ -191,7 +194,64 @@ impl Solution<PartOne> for Day05Part1 {
     type Error = DynamicError;
 
     fn solve(input: &Self::Input) -> Result<Self::Output, Self::Error> {
-        Ok(unique_value_count_within_3_presses(input))
+        Ok(unique_value_sum_within_3_presses(input))
+    }
+}
+
+/*
+ * In part 2, allow any number of button presses and instead limit the values as a 4 digit
+ * display: any button press that yields a value larger than 4 digits will instead do nothing.
+ * Determine the unique values and sum as output.
+ */
+
+impl Button {
+    fn apply_with_4_digit_limit(&self, value: u32) -> Option<u32> {
+        let result = self.apply(value);
+        (result < 10_000).then_some(result)
+    }
+}
+
+// gemini guided me on "frontier expansion and saturation"
+
+fn unique_value_sum_4_digits_limit(buttons: &ButtonSet) -> u32 {
+    // do similar steps
+    // - taking newly discovered values to press buttons, filter for more new values
+    // - state space 0..=9999
+    // - if no new values, no more to find
+
+    let mut current: HashSet<u32> = HashSet::from([0]);
+    let mut visited: HashSet<u32> = HashSet::with_capacity(10000);
+
+    while !current.is_empty() {
+        // track current values as visited
+        visited.extend(current.iter());
+
+        // get new values from current, filter out visited, set up for next loop
+        current = current
+            .into_iter()
+            .flat_map(|value| {
+                buttons
+                    .0
+                    .iter()
+                    .filter_map(|b| b.apply_with_4_digit_limit(value))
+                    .collect::<Vec<_>>()
+            })
+            .filter(|value| !visited.contains(value))
+            .collect();
+    }
+
+    visited.into_iter().sum()
+}
+
+struct Day05Part2;
+
+impl Solution<PartTwo> for Day05Part2 {
+    type Input = ButtonSet;
+    type Output = u32;
+    type Error = DynamicError;
+
+    fn solve(input: &Self::Input) -> Result<Self::Output, Self::Error> {
+        Ok(unique_value_sum_4_digits_limit(input))
     }
 }
 
@@ -251,6 +311,14 @@ mod tests {
         let parsed = ButtonSet::parse(EXAMPLE_INPUT)?;
         let result = Day05Part1::solve(&parsed)?;
         assert_eq!(result, 4268);
+        Ok(())
+    }
+
+    #[test]
+    fn part_two_solves_example() -> Result<(), DynamicError> {
+        let parsed = ButtonSet::parse(EXAMPLE_INPUT)?;
+        let result = Day05Part2::solve(&parsed)?;
+        assert_eq!(result, 35_332_647);
         Ok(())
     }
 }
