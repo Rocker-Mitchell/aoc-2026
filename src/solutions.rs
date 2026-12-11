@@ -32,6 +32,7 @@ mod day07;
 mod day08;
 mod day09;
 mod day10;
+mod day11;
 
 /// A structure collecting solutions by day.
 ///
@@ -87,6 +88,6 @@ pub fn run_day(
     // --- MATCH SOLUTIONS HERE ---
     match_solutions!(
         day, input, handler, timed;
-        1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
     )
 }
