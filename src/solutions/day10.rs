@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap, HashSet, VecDeque};
 
-use aoc_framework::parsing::{CharGridParseError, InputScanner, InvalidLine};
+use aoc_framework::parsing::{InputScanner, InvalidLine, ParseCharGridError};
 use aoc_framework::runner::solution_runner;
 use aoc_framework::{InputParser, PartOne, PartTwo, Solution};
 use nalgebra::{Point2, Vector2};
@@ -52,12 +52,12 @@ impl InputParser for InputGrids {
 
             let mut expected_width_opt = None;
             scanner.collect_sequence(|line_index, line| {
-                let y = i32::try_from(line_index).map_err(CharGridParseError::LineIndexOverflow)?;
+                let y = i32::try_from(line_index).map_err(ParseCharGridError::LineIndexOverflow)?;
 
                 let line_len = line.chars().count();
                 if let Some(expected_width) = expected_width_opt {
                     if line_len != expected_width {
-                        return Err(CharGridParseError::GridWidthMismatch {
+                        return Err(ParseCharGridError::GridWidthMismatch {
                             expected: expected_width,
                             found: line_len,
                         });
@@ -68,7 +68,7 @@ impl InputParser for InputGrids {
 
                 for (ch_index, ch) in line.char_indices() {
                     let x =
-                        i32::try_from(ch_index).map_err(CharGridParseError::CharIndexOverflow)?;
+                        i32::try_from(ch_index).map_err(ParseCharGridError::CharIndexOverflow)?;
 
                     match ch {
                         '#' => { /* do nothing */ }
@@ -81,7 +81,7 @@ impl InputParser for InputGrids {
                         'S' => {
                             shelters.insert(Point2::new(x, y));
                         }
-                        _ => return Err(CharGridParseError::InvalidChar(ch)),
+                        _ => return Err(ParseCharGridError::InvalidChar(ch)),
                     }
                 }
 

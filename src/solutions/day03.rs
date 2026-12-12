@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use aoc_framework::parsing::{CharGridParseError, parse_input_lines};
+use aoc_framework::parsing::{ParseCharGridError, parse_input_lines};
 use aoc_framework::runner::solution_runner;
 use aoc_framework::{DynamicError, InputParser, PartOne, PartTwo, Solution};
 use nalgebra::{Point2, Vector2};
@@ -30,16 +30,16 @@ impl InputParser for Forest {
         Self: Sized,
     {
         let height =
-            i32::try_from(input.lines().count()).map_err(CharGridParseError::LineIndexOverflow)?;
+            i32::try_from(input.lines().count()).map_err(ParseCharGridError::LineIndexOverflow)?;
         let expected_width = input.lines().next().map_or(0, |line| line.chars().count());
-        let width = i32::try_from(expected_width).map_err(CharGridParseError::CharIndexOverflow)?;
+        let width = i32::try_from(expected_width).map_err(ParseCharGridError::CharIndexOverflow)?;
 
         let mut trees = HashSet::new();
 
         parse_input_lines(input, |line_index, line| {
             let char_count = line.chars().count();
             if char_count != expected_width {
-                return Err(CharGridParseError::GridWidthMismatch {
+                return Err(ParseCharGridError::GridWidthMismatch {
                     expected: expected_width,
                     found: char_count,
                 });
@@ -57,7 +57,7 @@ impl InputParser for Forest {
                         // line parsing, so collecting points per line into variable
                         trees.insert(Point2::new(x, y));
                     }
-                    _ => return Err(CharGridParseError::InvalidChar(ch)),
+                    _ => return Err(ParseCharGridError::InvalidChar(ch)),
                 }
             }
             Ok(())

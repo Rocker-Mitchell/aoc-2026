@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use aoc_framework::parsing::{
-    CharGridParseError, UnexpectedChar, convert_char_with_context, parse_input_lines,
+    ParseCharGridError, UnexpectedChar, convert_char_with_context, parse_input_lines,
 };
 use aoc_framework::runner::solution_runner;
 use aoc_framework::{DynamicError, DynamicResult, InputParser, PartOne, PartTwo, Solution};
@@ -98,11 +98,11 @@ impl InputParser for TraceGrid {
         /*let width = i32::try_from(expected_width).map_err(CharGridParseError::CharIndexOverflow)?;*/
 
         let lines: Vec<_> = parse_input_lines(input, |line_index, line| -> DynamicResult<_> {
-            let y = i32::try_from(line_index).map_err(CharGridParseError::LineIndexOverflow)?;
+            let y = i32::try_from(line_index).map_err(ParseCharGridError::LineIndexOverflow)?;
 
             let line_len = line.chars().count();
             if line_len != expected_width {
-                return Err(CharGridParseError::GridWidthMismatch {
+                return Err(ParseCharGridError::GridWidthMismatch {
                     expected: expected_width,
                     found: line_len,
                 }
@@ -111,7 +111,7 @@ impl InputParser for TraceGrid {
 
             let mut pairs = Vec::new();
             for (ch_index, ch) in line.char_indices() {
-                let x = i32::try_from(ch_index).map_err(CharGridParseError::CharIndexOverflow)?;
+                let x = i32::try_from(ch_index).map_err(ParseCharGridError::CharIndexOverflow)?;
 
                 let cell: Cell = convert_char_with_context(ch)?;
 

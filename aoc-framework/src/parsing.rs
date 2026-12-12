@@ -298,10 +298,10 @@ impl<'a> InputScanner<'a> {
 /// An error occurred when parsing a character grid.
 ///
 /// Grid parsing is complex to make a utility parser for, but it has a common pattern of pre-work,
-/// parsing with [`parse_input_lines`], and post-work. These are some common errors when parsing
-/// or doing pre-work.
+/// parsing with [`parse_input_lines`] or [`InputScanner::collect_sequence`], and post-work. These
+/// are some common errors when parsing.
 #[derive(Error, Debug)]
-pub enum CharGridParseError {
+pub enum ParseCharGridError {
     /// A value reflective of a line index failed to convert to another integer type for a
     /// coordinate value.
     ///
