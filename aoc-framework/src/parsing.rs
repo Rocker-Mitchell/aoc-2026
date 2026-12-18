@@ -161,6 +161,7 @@ where
 /// separated by empty lines.
 pub struct InputScanner<'a> {
     lines: Peekable<Enumerate<Lines<'a>>>,
+    last_index: Option<usize>,
 }
 
 impl<'a> InputScanner<'a> {
@@ -169,11 +170,31 @@ impl<'a> InputScanner<'a> {
     pub fn new(input: &'a str) -> Self {
         Self {
             lines: input.lines().enumerate().peekable(),
+            last_index: None,
         }
     }
 
+    /// Test that a line is effectively empty.
     fn is_empty_line(line: &str) -> bool {
         line.trim().is_empty()
+    }
+
+    /// Consume the next line, while also updating the last index.
+    fn consume_line(&mut self) {
+        if let Some((line_index, _)) = self.lines.next() {
+            self.last_index = Some(line_index);
+        }
+    }
+
+    /// Get the line index of the last line recently consumed by the scanner.
+    ///
+    /// # Returns
+    ///
+    /// The line index is returned in a `Some`. If the scanner has not consumed any lines, returns
+    /// `None`.
+    #[must_use]
+    pub fn last_line_index_consumed(&self) -> Option<usize> {
+        self.last_index
     }
 
     /// Advances past any empty or whitespace-only lines.
@@ -187,8 +208,7 @@ impl<'a> InputScanner<'a> {
     pub fn skip_empty(&mut self) -> Option<(usize, &'a str)> {
         while let Some(&(index, line)) = self.lines.peek() {
             if Self::is_empty_line(line) {
-                // consume the line
-                self.lines.next();
+                self.consume_line();
             } else {
                 return Some((index, line));
             }
@@ -218,8 +238,7 @@ impl<'a> InputScanner<'a> {
         E: Into<DynamicError>,
     {
         if let Some((index, line)) = self.skip_empty() {
-            // consume the line
-            self.lines.next();
+            self.consume_line();
 
             return parser(index, line)
                 .map(Some)
@@ -253,8 +272,7 @@ impl<'a> InputScanner<'a> {
             if Self::is_empty_line(line) {
                 return Ok(None);
             }
-            // consume the line after confirming it's valid
-            self.lines.next();
+            self.consume_line();
 
             return parser(index, line)
                 .map(Some)
@@ -285,8 +303,7 @@ impl<'a> InputScanner<'a> {
             if Self::is_empty_line(line) {
                 break;
             }
-            // consume the line after confirming it's valid
-            self.lines.next();
+            self.consume_line();
 
             let item = parser(index, line).map_err(|e| InvalidLine::new(e, index))?;
             results.push(item);
@@ -353,6 +370,9 @@ pub enum ParseCharGridError {
         "expected grid width to be {expected} characters across line, but found character count {found}"
     )]
     GridWidthMismatch { expected: usize, found: usize },
+
+    #[error("expected grid height to be {expected} lines, but found line count {found}")]
+    GridHeightMismatch { expected: usize, found: usize },
 
     /// A character in the grid is invalid.
     #[error("invalid character in grid: {0:?}")]
