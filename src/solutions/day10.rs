@@ -44,26 +44,22 @@ impl InputParser for InputGrids {
 
         let mut grids = Vec::new();
 
-        while scanner.skip_empty().is_some() {
+        while let Some((_, first_line)) = scanner.skip_empty() {
             // process sequence as next grid
+            let expected_width = first_line.chars().count();
             let mut paths = HashSet::new();
             let mut robot_starts = HashSet::new();
             let mut shelters = HashSet::new();
 
-            let mut expected_width_opt = None;
             scanner.collect_sequence(|line_index, line| {
                 let y = i32::try_from(line_index).map_err(ParseCharGridError::LineIndexOverflow)?;
 
-                let line_len = line.chars().count();
-                if let Some(expected_width) = expected_width_opt {
-                    if line_len != expected_width {
-                        return Err(ParseCharGridError::GridWidthMismatch {
-                            expected: expected_width,
-                            found: line_len,
-                        });
-                    }
-                } else {
-                    expected_width_opt = Some(line_len);
+                let width = line.chars().count();
+                if width != expected_width {
+                    return Err(ParseCharGridError::GridWidthMismatch {
+                        expected: expected_width,
+                        found: width,
+                    });
                 }
 
                 for (ch_index, ch) in line.char_indices() {
@@ -108,9 +104,9 @@ impl InputParser for InputGrids {
  * return the product of those lowest counts.
  */
 
-// examples construct isolated pathways with columns of '#' so robots can't reach each other, real
-// input appears to do the same; assume no need to treat robots as obstacles or check if shelters
-// are already filled
+// Examples construct isolated pathways with columns of '#' so robots can't reach each other, real
+// input appears to do the same. Assume no need to treat robots as obstacles or check if shelters
+// are already filled.
 
 const CARDINALS: [Vector2<i32>; 4] = [
     Vector2::new(1, 0),
@@ -144,8 +140,7 @@ fn bfs_boundary_to_boundary(
 
     // init with neighbors around start
     for entry in neighbors(start) {
-        if pathway.contains(&entry) && !visited.contains(&entry) {
-            visited.insert(entry);
+        if pathway.contains(&entry) && visited.insert(entry) {
             queue.push_back((entry, 1));
         }
     }
@@ -158,8 +153,7 @@ fn bfs_boundary_to_boundary(
         }
 
         for next in neighbors(current) {
-            if pathway.contains(&next) && !visited.contains(&next) {
-                visited.insert(next);
+            if pathway.contains(&next) && visited.insert(next) {
                 queue.push_back((next, len + 1));
             }
         }
@@ -207,23 +201,6 @@ impl Solution<PartOne> for Day10Part1 {
 
 // gemini pitched BFS over joint states of the robots
 
-// reached performance limit from 12 robots
-// - interpret the representation of a robot's personal space/pocket as a lookup table (point, dir)
-//   - track "shelter reachability" too
-//   - can precompute per robot
-// - the longest dfs path among robots sets a lower bound for the broadcast length
-//   - shorter robot paths will have slack
-// - can precompute dist_to_shelter lookup via part 1, have max() as heuristic
-//   - rewrite bfs as I made it assume pathway excludes start/goal
-//   - backwards, shelter to points, tracking that point's distance from S
-//     - output map of point to its dist
-//   - robots.map(dist_map[pos]).max_or(0) for the furthest distance a robot has still
-// - BinaryHeap as the (A*) queue
-//   - f = g + h; g is cost so far, h is remaining cost
-//     - pick smallest f first, other.f.cmp(self.f)
-//     - tie breaking for larger g/smaller h pushes deeper on candidates first, self.g.cmp(other.g)
-//     - further tie breaking to consider
-
 fn reverse_bfs_distances(
     pathway: &HashSet<Point2<i32>>,
     goals: &HashSet<Point2<i32>>,
@@ -251,27 +228,27 @@ fn reverse_bfs_distances(
 
 /// The joint state for the related joint state BFS.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct State {
+struct JointState {
     points: Vec<Point2<i32>>,
     dist_traveled: u32,
     dist_to_goal: u32, // aka heuristic
 }
 
-impl State {
+impl JointState {
     fn f_score(&self) -> u32 {
         // f = g + h
         self.dist_traveled + self.dist_to_goal
     }
 }
 
-impl Ord for State {
+impl Ord for JointState {
     fn cmp(&self, other: &Self) -> Ordering {
         // smallest f first
         other.f_score().cmp(&self.f_score())
     }
 }
 
-impl PartialOrd for State {
+impl PartialOrd for JointState {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
@@ -310,52 +287,57 @@ fn bfs_joint_state(
     starts: &[Point2<i32>],
     goals: &HashSet<Point2<i32>>,
 ) -> Option<u32> {
-    // TODO use reverse bfs for distances to goals/shelters
     let distances_to_goals = reverse_bfs_distances(pathway, goals);
-    // queue is (robots positions, dist from start, heuristic)
-    // - heuristic is dist traveled + max dist to goal of a robot
-    let mut queue: BinaryHeap<State> = BinaryHeap::new();
-    let mut visited: HashSet<Vec<Point2<i32>>> = HashSet::new();
+    let mut queue: BinaryHeap<JointState> = BinaryHeap::new();
+    // Gemini determined there could be a flaw where a points state could be tracked as visited
+    // with a suboptimal g/dist_traveled, so visits need to allow smaller g when encountered
+    let mut best_dist_traveled: HashMap<Vec<Point2<i32>>, u32> = HashMap::new();
+
+    let get_dist_to_goal = |points: &[Point2<i32>]| {
+        points
+            .iter()
+            .map(|p| distances_to_goals[p])
+            .max()
+            .unwrap_or(u32::MAX)
+    };
 
     // init from start
-    visited.insert(starts.into());
-    queue.push(State {
+    best_dist_traveled.insert(starts.into(), 0);
+    queue.push(JointState {
         points: starts.into(),
         dist_traveled: 0,
-        dist_to_goal: starts
-            .iter()
-            .map(|point| distances_to_goals[point])
-            .max()
-            .unwrap_or(u32::MAX),
+        dist_to_goal: get_dist_to_goal(starts),
     });
 
-    //let mut count = 0;
-    while let Some(State {
+    while let Some(JointState {
         points,
         dist_traveled,
         dist_to_goal: _,
     }) = queue.pop()
     {
-        /*count += 1;
-        if count > 0 && count % 250_000 == 0 {
-            println!("visited size: {}", visited.len());
-        }*/
+        if best_dist_traveled
+            .get(&points)
+            .is_some_and(|&dist| dist_traveled > dist)
+        {
+            continue;
+        }
 
         if points.iter().all(|point| goals.contains(point)) {
             return Some(dist_traveled);
         }
 
         for next in state_neighbors(&points, pathway) {
-            if !visited.contains(&next) {
-                visited.insert(next.clone());
-                queue.push(State {
-                    points: next.clone(),
-                    dist_traveled: dist_traveled + 1,
-                    dist_to_goal: next
-                        .iter()
-                        .map(|point| distances_to_goals[point])
-                        .max()
-                        .unwrap_or(u32::MAX),
+            let next_dist = dist_traveled + 1;
+            if best_dist_traveled
+                .get(&next)
+                .is_none_or(|&dist| next_dist < dist)
+            {
+                best_dist_traveled.insert(next.clone(), next_dist);
+                let dist_to_goal = get_dist_to_goal(&next);
+                queue.push(JointState {
+                    points: next,
+                    dist_traveled: next_dist,
+                    dist_to_goal,
                 });
             }
         }
@@ -374,14 +356,13 @@ impl Grid {
             .chain(self.shelters.iter())
             .copied()
             .collect();
+
         let mut starts: Vec<_> = self.robot_starts.iter().copied().collect();
         // sorting for consistency between runtimes
         starts.sort_by(|a, b| a.x.cmp(&b.x).then(a.y.cmp(&b.y)));
-        //println!("starting a grid ({} robots)...", self.robot_starts.len());
-        let result = bfs_joint_state(&pathway, &starts, &self.shelters)
-            .expect("robots should have pathways to shelters");
-        //println!("finished grid calc with {result}");
-        result
+
+        bfs_joint_state(&pathway, &starts, &self.shelters)
+            .expect("robots should have pathways to shelters")
     }
 }
 
@@ -392,14 +373,7 @@ impl Solution<PartTwo> for Day10Part2 {
     type Output = u64;
     type Error = <InputGrids as InputParser>::Error;
 
-    #[expect(
-        unused_variables,
-        unreachable_code,
-        reason = "todo panic bypassing code to bugfix"
-    )]
     fn solve(input: &Self::Input) -> Result<Self::Output, Self::Error> {
-        // WRONG got a number too high
-        todo!("getting result too large");
         Ok(input
             .0
             .iter()
