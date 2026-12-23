@@ -327,15 +327,25 @@ pub enum ParseCharGridError {
     ///
     /// # Examples
     ///
-    /// ```ignore
+    /// ```
+    /// # use aoc_framework::parsing::{ParseCharGridError};
+    /// #
+    /// # fn parse(input: &str) -> Result<i32, ParseCharGridError> {
     /// let height = i32::try_from(input.lines().count())
-    ///     .map_err(CharGridParseError::LineIndexOverflow)?;
+    ///     .map_err(ParseCharGridError::LineIndexOverflow)?;
+    /// #    Ok(height)
+    /// # }
     /// ```
     ///
-    /// ```ignore
+    /// ```
+    /// # use aoc_framework::parsing::{ParseCharGridError};
+    /// #
+    /// # fn parse(input: &str) -> Result<(), ParseCharGridError> {
     /// for (line_index, line) in input.lines().enumerate() {
-    ///     let y = i32::try_from(line_index).map_err(CharGridParseError::LineIndexOverflow)?;
+    ///     let y = i32::try_from(line_index).map_err(ParseCharGridError::LineIndexOverflow)?;
     /// }
+    /// #    Ok(())
+    /// # }
     /// ```
     #[error("too many lines to represent in a coordinate")]
     LineIndexOverflow(#[source] TryFromIntError),
@@ -348,16 +358,26 @@ pub enum ParseCharGridError {
     ///
     /// # Examples
     ///
-    /// ```ignore
-    /// let first_line_char_count = input.lines().next().map_or(0, |line| line.chars().count())
+    /// ```
+    /// # use aoc_framework::parsing::{ParseCharGridError};
+    /// #
+    /// # fn parse(input: &str) -> Result<i32, ParseCharGridError> {
+    /// let first_line_char_count = input.lines().next().map_or(0, |line| line.chars().count());
     /// let width =
-    ///     i32::try_from(first_line_char_count).map_err(CharGridParseError::CharIndexOverflow)?;
+    ///     i32::try_from(first_line_char_count).map_err(ParseCharGridError::CharIndexOverflow)?;
+    /// #    Ok(width)
+    /// # }
     /// ```
     ///
-    /// ```ignore
+    /// ```
+    /// # use aoc_framework::parsing::{ParseCharGridError};
+    /// #
+    /// # fn parse(line: &str) -> Result<(), ParseCharGridError> {
     /// for (ch_idx, ch) in line.char_indices() {
-    ///     let x = i32::try_from(ch_idx).map_err(CharGridParseError::CharIndexOverflow)?;
+    ///     let x = i32::try_from(ch_idx).map_err(ParseCharGridError::CharIndexOverflow)?;
     /// }
+    /// #    Ok(())
+    /// # }
     /// ```
     #[error("too many characters to represent in a coordinate")]
     CharIndexOverflow(#[source] TryFromIntError),
